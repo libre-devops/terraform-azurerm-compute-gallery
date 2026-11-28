@@ -1,17 +1,25 @@
-resource "azurerm_shared_image_gallery" "compute_gallery" {
-  for_each = { for gal in var.compute_gallery : gal.name => gal }
+# One Azure Compute Gallery (azurerm_shared_image_gallery), the container for image definitions,
+# image versions and gallery applications. Image definitions are the compute-gallery-image module,
+# so a gallery and its images can have separate lifecycles. Standard: resources in main.tf only,
+# "this" as the label.
+#
+# The resource group is passed by id (the rg module exports ids); its name is parsed from it with
+# the azurerm provider function, so callers pass one id rather than a name and a subscription.
+locals {
+  resource_group_name = provider::azurerm::parse_resource_id(var.resource_group_id).resource_group_name
+}
 
-  name                = each.value.name
-  resource_group_name = each.value.rg_name
-  location            = each.value.location
-  description         = each.value.description
-  tags                = each.value.tags
+resource "azurerm_shared_image_gallery" "this" {
+  name                = var.name
+  resource_group_name = local.resource_group_name
+  location            = var.location
+  description         = var.description
+  tags                = var.tags
 
   dynamic "sharing" {
-    for_each = each.value.sharing != null ? [each.value.sharing] : []
+    for_each = var.sharing != null ? [var.sharing] : []
     content {
-      permission = title(sharing.value.permission)
-
+      permission = sharing.value.permission
 
       dynamic "community_gallery" {
         for_each = sharing.value.community_gallery != null ? [sharing.value.community_gallery] : []
@@ -24,5 +32,11 @@ resource "azurerm_shared_image_gallery" "compute_gallery" {
       }
     }
   }
-}
 
+  timeouts {
+    create = var.timeouts.create
+    read   = var.timeouts.read
+    update = var.timeouts.update
+    delete = var.timeouts.delete
+  }
+}
