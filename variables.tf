@@ -34,9 +34,12 @@ variable "resource_group_id" {
 
 variable "sharing" {
   description = <<-EOT
-    How the gallery is shared. Omit it (null) for a private gallery shared only through Azure RBAC.
-    permission is Private, Groups (share with subscriptions or tenants) or Community (a public
-    community gallery, which needs the community_gallery details). Changing it replaces the gallery.
+    How the gallery is shared. Omit it (null), or set permission = "Private", for a private gallery
+    shared only through Azure RBAC: either way the gallery gets no sharing block, since Azure refuses
+    one, even Private, unless the subscription has the Microsoft.Compute/SIGSharing feature
+    registered. Groups shares it with chosen subscriptions or tenants and Community makes it a public
+    community gallery (which needs the community_gallery details); both need that feature. Changing
+    it replaces the gallery.
   EOT
   type = object({
     permission = string

@@ -50,8 +50,10 @@ The gallery holds image definitions, which the
 module creates from this module's `id`. Image versions are usually published by the tool that builds
 them, such as Packer, rather than by Terraform.
 
-Gallery names allow letters, digits, underscores and periods, but not hyphens. Without `sharing` the
-gallery is private and shared through Azure RBAC. `sharing.permission = "Groups"` shares it with
+Gallery names allow letters, digits, underscores and periods, but not hyphens. Without `sharing`, or
+with `sharing.permission = "Private"`, the gallery is private and shared through Azure RBAC, and has no
+sharing block: Azure refuses any sharing block, even a private one, unless the subscription has the
+`Microsoft.Compute/SIGSharing` feature registered, which `Groups` and `Community` need. `sharing.permission = "Groups"` shares it with
 chosen subscriptions or tenants, and `"Community"` makes it a public community gallery, which needs
 the `community_gallery` details; the module emits a warning in the plan when a gallery is public.
 

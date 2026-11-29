@@ -115,3 +115,16 @@ run "rejects_a_short_community_prefix" {
 
   expect_failures = [var.sharing]
 }
+
+run "private_sharing_has_no_block" {
+  command = plan
+
+  variables {
+    sharing = { permission = "Private" }
+  }
+
+  assert {
+    condition     = length(azurerm_shared_image_gallery.this.sharing) == 0
+    error_message = "Private sharing should give no sharing block, which would need the SIGSharing feature."
+  }
+}

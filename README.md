@@ -50,8 +50,10 @@ The gallery holds image definitions, which the
 module creates from this module's `id`. Image versions are usually published by the tool that builds
 them, such as Packer, rather than by Terraform.
 
-Gallery names allow letters, digits, underscores and periods, but not hyphens. Without `sharing` the
-gallery is private and shared through Azure RBAC. `sharing.permission = "Groups"` shares it with
+Gallery names allow letters, digits, underscores and periods, but not hyphens. Without `sharing`, or
+with `sharing.permission = "Private"`, the gallery is private and shared through Azure RBAC, and has no
+sharing block: Azure refuses any sharing block, even a private one, unless the subscription has the
+`Microsoft.Compute/SIGSharing` feature registered, which `Groups` and `Community` need. `sharing.permission = "Groups"` shares it with
 chosen subscriptions or tenants, and `"Community"` makes it a public community gallery, which needs
 the `community_gallery` details; the module emits a warning in the plan when a gallery is public.
 
@@ -148,7 +150,7 @@ No modules.
 | <a name="input_location"></a> [location](#input\_location) | The Azure region for the gallery, for example uksouth. | `string` | n/a | yes |
 | <a name="input_name"></a> [name](#input\_name) | The gallery name: 1 to 80 letters, digits, underscores and periods, starting and ending with a<br/>letter or digit. Gallery names cannot contain hyphens. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | The id of the resource group for the gallery (the rg module's ids output). The name is parsed from it. | `string` | n/a | yes |
-| <a name="input_sharing"></a> [sharing](#input\_sharing) | How the gallery is shared. Omit it (null) for a private gallery shared only through Azure RBAC.<br/>permission is Private, Groups (share with subscriptions or tenants) or Community (a public<br/>community gallery, which needs the community\_gallery details). Changing it replaces the gallery. | <pre>object({<br/>    permission = string<br/>    community_gallery = optional(object({<br/>      eula            = string<br/>      prefix          = string<br/>      publisher_email = string<br/>      publisher_uri   = string<br/>    }))<br/>  })</pre> | `null` | no |
+| <a name="input_sharing"></a> [sharing](#input\_sharing) | How the gallery is shared. Omit it (null), or set permission = "Private", for a private gallery<br/>shared only through Azure RBAC: either way the gallery gets no sharing block, since Azure refuses<br/>one, even Private, unless the subscription has the Microsoft.Compute/SIGSharing feature<br/>registered. Groups shares it with chosen subscriptions or tenants and Community makes it a public<br/>community gallery (which needs the community\_gallery details); both need that feature. Changing<br/>it replaces the gallery. | <pre>object({<br/>    permission = string<br/>    community_gallery = optional(object({<br/>      eula            = string<br/>      prefix          = string<br/>      publisher_email = string<br/>      publisher_uri   = string<br/>    }))<br/>  })</pre> | `null` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags for the gallery. | `map(string)` | `{}` | no |
 | <a name="input_timeouts"></a> [timeouts](#input\_timeouts) | Timeouts for the gallery's create, read, update and delete operations, for example 30m. Unset keys use the provider's defaults. | <pre>object({<br/>    create = optional(string)<br/>    read   = optional(string)<br/>    update = optional(string)<br/>    delete = optional(string)<br/>  })</pre> | `{}` | no |
 

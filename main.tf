@@ -16,8 +16,10 @@ resource "azurerm_shared_image_gallery" "this" {
   description         = var.description
   tags                = var.tags
 
+  # A private gallery has no sharing block: Azure refuses any sharing block, Private included, unless
+  # the subscription has the Microsoft.Compute/SIGSharing feature registered.
   dynamic "sharing" {
-    for_each = var.sharing != null ? [var.sharing] : []
+    for_each = try(var.sharing.permission, "Private") != "Private" ? [var.sharing] : []
     content {
       permission = sharing.value.permission
 
