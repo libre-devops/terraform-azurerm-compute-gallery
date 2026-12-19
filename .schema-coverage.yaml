@@ -14,4 +14,37 @@
 #       Subnets are azurerm_subnet resources; setting the inline argument as well would make the two
 #       fight over the same subnets.
 
-exclusions: []
+exclusions:
+  # --- azapi_resource_action: the gallery identity PATCH --------------------------------------------
+  - path: azapi_resource_action.action
+    reason: >-
+      The identity is set with a PATCH on the gallery itself, not a named action.
+  - path: azapi_resource_action.headers
+    reason: >-
+      The PATCH takes no extra headers.
+  - path: azapi_resource_action.query_parameters
+    reason: >-
+      azapi adds api-version from type; the PATCH takes nothing else.
+  - path: azapi_resource_action.ignore_not_found
+    reason: >-
+      The module creates the gallery before the PATCH, so a 404 is a real error.
+  - path: azapi_resource_action.locks
+    reason: >-
+      One gallery per module call, and the PATCH starts after the gallery's own write, so no mutex
+      is needed.
+  - path: azapi_resource_action.retry
+    reason: >-
+      The PATCH runs after the gallery has finished provisioning and no retryable error is known
+      for it; a failure should surface.
+  - path: azapi_resource_action.sensitive_body
+    reason: >-
+      Nothing secret is sent: the body carries only the identity type and identity ids.
+  - path: azapi_resource_action.sensitive_body_version
+    reason: >-
+      Only meaningful with sensitive_body, which is not used.
+  - path: azapi_resource_action.sensitive_response_export_values
+    reason: >-
+      The response holds nothing secret; the principal id comes through response_export_values.
+  - path: azapi_resource_action.when
+    reason: >-
+      The default, apply. Nothing is sent on destroy: the identity goes with the gallery.

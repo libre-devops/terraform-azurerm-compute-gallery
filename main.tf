@@ -79,6 +79,13 @@ resource "azapi_resource_action" "gallery_identity" {
     principal_id = "identity.principalId"
   }
 
+  timeouts {
+    create = var.timeouts.create
+    read   = var.timeouts.read
+    update = var.timeouts.update
+    delete = var.timeouts.delete
+  }
+
   lifecycle {
     replace_triggered_by = [azurerm_shared_image_gallery.this]
   }

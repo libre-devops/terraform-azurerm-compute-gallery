@@ -121,7 +121,7 @@ variable "tags" {
 }
 
 variable "timeouts" {
-  description = "Timeouts for the gallery's create, read, update and delete operations, for example 30m. Unset keys use the provider's defaults."
+  description = "Timeouts for the gallery's create, read, update and delete operations, for example 30m, also applied to the identity PATCH. Unset keys use the provider's defaults."
   type = object({
     create = optional(string)
     read   = optional(string)
