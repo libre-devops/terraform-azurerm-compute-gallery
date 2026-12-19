@@ -7,3 +7,8 @@ provider "azurerm" {
   storage_use_azuread = true
   use_oidc            = true
 }
+
+# The module sets the gallery identity, when asked, with an azapi PATCH.
+provider "azapi" {
+  use_oidc = true
+}

@@ -12,7 +12,7 @@
   </a>
 </div>
 
-# Azure Compute Gallery
+# Terraform Azure Compute Gallery
 
 One Azure Compute Gallery, the container for image definitions, image versions and gallery applications.
 
@@ -22,6 +22,20 @@ One Azure Compute Gallery, the container for image definitions, image versions a
 [![License](https://img.shields.io/github/license/libre-devops/terraform-azurerm-compute-gallery)](./LICENSE)
 
 ---
+
+## Overview
+
+One gallery per module call. It holds image definitions, which the
+[compute-gallery-image](https://registry.terraform.io/modules/libre-devops/compute-gallery-image/azurerm)
+module creates from this module's `id`. Image versions are usually published by the tool that builds
+them, such as Packer, rather than by Terraform. The resource group is passed by id.
+
+- **Private by default.** Without `sharing` the gallery is private and shared through Azure RBAC.
+- **Public galleries are visible in the plan.** A `Community` gallery makes its images public to
+  every Azure user, and the module emits a warning in the plan when a gallery is public.
+- **Optional managed identity.** The gallery can read VM application packages by blob URL with a
+  managed identity instead of a SAS URL. It is opt-in, and set through azapi because azurerm has no
+  identity block for a gallery (see [Identity](#identity)).
 
 ## Usage
 
@@ -45,17 +59,81 @@ module "gallery" {
 }
 ```
 
-The gallery holds image definitions, which the
-[compute-gallery-image](https://registry.terraform.io/modules/libre-devops/compute-gallery-image/azurerm)
-module creates from this module's `id`. Image versions are usually published by the tool that builds
-them, such as Packer, rather than by Terraform.
-
 Gallery names allow letters, digits, underscores and periods, but not hyphens. Without `sharing`, or
 with `sharing.permission = "Private"`, the gallery is private and shared through Azure RBAC, and has no
 sharing block: Azure refuses any sharing block, even a private one, unless the subscription has the
 `Microsoft.Compute/SIGSharing` feature registered, which `Groups` and `Community` need. `sharing.permission = "Groups"` shares it with
 chosen subscriptions or tenants, and `"Community"` makes it a public community gallery, which needs
 the `community_gallery` details; the module emits a warning in the plan when a gallery is public.
+
+## Identity
+
+The gallery's managed identity is opt-in: with `identity` unset, or `{ type = "None" }`, the gallery
+has none and the module makes no azapi call. Microsoft Learn documents what it is for: the gallery
+reads VM application packages from a storage account by plain blob URL, without a SAS URL and with
+shared key access off on the account, using a user-assigned identity that has a blob data role on the
+account ([Publish VM applications using managed identity](https://learn.microsoft.com/azure/virtual-machines/vm-applications-publish-with-managed-identity)).
+The gallery tries the URL first and falls back to the identity, so an identity with no role changes
+nothing. The module grants no roles.
+
+```hcl
+module "identity" {
+  source  = "libre-devops/user-assigned-managed-identity/azurerm"
+  version = "~> 5.0"
+
+  resource_group_id = module.rg.ids["rg-ldo-uks-prd-images"]
+  location          = "uksouth"
+
+  user_assigned_identities = {
+    "id-ldo-uks-prd-gallery" = {}
+  }
+}
+
+module "gallery" {
+  source  = "libre-devops/compute-gallery/azurerm"
+  version = "~> 5.2"
+
+  name              = "galldouksprd01"
+  location          = "uksouth"
+  resource_group_id = module.rg.ids["rg-ldo-uks-prd-images"]
+
+  identity = {
+    type         = "UserAssigned"
+    identity_ids = [module.identity.ids["id-ldo-uks-prd-gallery"]]
+  }
+}
+```
+
+`identity.type` takes the types ARM accepts on a gallery: `None`, `SystemAssigned`, `UserAssigned`
+and `"SystemAssigned, UserAssigned"`. The user-assigned types take `identity_ids`. Learn documents the
+use with a user-assigned identity only.
+
+**How it is set.** azurerm 5.16.0 has no identity block for a gallery, so the module sends a `PATCH`
+of `Microsoft.Compute/galleries` that carries only `identity` (`azapi_resource_action.gallery_identity`,
+at `gallery_api_version`, default `2024-03-03`, the first version with an identity on a gallery). The
+`PATCH` runs again after every update of the gallery, because an azurerm update may remove the
+identity. `identity_principal_id` is the system-assigned identity's principal id from the `PATCH`
+response.
+
+**Ordering.** Every output that hands the gallery on (`id`, `name`, `unique_name` and the rest) waits
+for the identity `PATCH`, so an image definition created from `id` starts only after the module has
+finished writing to the gallery.
+
+**Removing it.** The `PATCH` does nothing on destroy, and the module never reads the identity back. An
+identity set earlier stays on the gallery when `identity` is unset or set to `None`: remove it by
+hand, for example with `az sig identity remove` ([az sig](https://learn.microsoft.com/cli/azure/sig)).
+ARM's identity contract lets a `PATCH` merge `userAssignedIdentities` rather than replace them, so an
+id dropped from `identity_ids` may stay attached; detach it in Azure.
+
+## Upgrading from 5.1.x to 5.2.0
+
+- **The module now requires the `azure/azapi` provider** (`>= 2.0.0, < 3.0.0`) as well as azurerm,
+  for the identity `PATCH`. Run `terraform init -upgrade` so the lock file gains it, and configure it
+  in the root module as you do azurerm (`provider "azapi" {}`; the examples set `use_oidc = true`).
+- **Nothing changes for an existing gallery.** The identity is opt-in: with `identity` unset the plan
+  shows no change and no azapi resource.
+- **New inputs** `identity` and `gallery_api_version`, and a **new output**, `identity_principal_id`.
+  The existing outputs now wait for the identity `PATCH` (see [Identity](#identity)).
 
 ## Upgrading from 2.x
 
@@ -78,7 +156,8 @@ Outputs are now single values (`id`, `name`, `unique_name`, `location`, `resourc
 ## Examples
 
 - [`examples/minimal`](./examples/minimal): a private gallery, required inputs only.
-- [`examples/complete`](./examples/complete): every input.
+- [`examples/complete`](./examples/complete): every input, with a user-assigned identity from the
+  user-assigned-managed-identity module.
 
 ## Developing
 

@@ -1,8 +1,10 @@
-# Plan-time tests for the module. The azurerm provider is mocked, so no credentials, no
+# Plan-time tests for the module. The providers are mocked, so no credentials, no
 # features block, and no cloud calls are needed:
 #   terraform init -backend=false && terraform test
 
 mock_provider "azurerm" {}
+
+mock_provider "azapi" {}
 
 variables {
   name              = "galldoukstst01"

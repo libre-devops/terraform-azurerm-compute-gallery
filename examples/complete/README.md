@@ -59,6 +59,21 @@ module "rg" {
   ]
 }
 
+# A user-assigned identity for the gallery, the shape Learn documents for reading VM application
+# packages by blob URL. Grant it a blob data role on the package storage account to use it.
+module "identity" {
+  source  = "libre-devops/user-assigned-managed-identity/azurerm"
+  version = "~> 5.0"
+
+  resource_group_id = module.rg.ids["rg-${var.short}-${var.loc}-${terraform.workspace}-gal-cmp"]
+  location          = local.location
+  tags              = module.tags.tags
+
+  user_assigned_identities = {
+    "id-${var.short}-${var.loc}-${terraform.workspace}-gal-cmp" = {}
+  }
+}
+
 # Complete call: every input. sharing is set explicitly to Private so the block is exercised; Groups
 # shares with chosen subscriptions or tenants, and Community publishes the images to every Azure
 # user (the module warns when it is used).
@@ -75,6 +90,11 @@ module "gallery" {
     permission = "Private"
   }
 
+  identity = {
+    type         = "UserAssigned"
+    identity_ids = [module.identity.ids["id-${var.short}-${var.loc}-${terraform.workspace}-gal-cmp"]]
+  }
+
   timeouts = {
     create = "45m"
     delete = "45m"
@@ -87,6 +107,7 @@ module "gallery" {
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) | >= 2.0.0, < 3.0.0 |
 | <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
@@ -98,6 +119,7 @@ No providers.
 | Name | Source | Version |
 | ---- | ------ | ------- |
 | <a name="module_gallery"></a> [gallery](#module\_gallery) | ../../ | n/a |
+| <a name="module_identity"></a> [identity](#module\_identity) | libre-devops/user-assigned-managed-identity/azurerm | ~> 5.0 |
 | <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 5.0 |
 | <a name="module_tags"></a> [tags](#module\_tags) | libre-devops/tags/azurerm | ~> 4.0 |
 
