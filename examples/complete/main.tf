@@ -33,8 +33,8 @@ module "rg" {
   ]
 }
 
-# A user-assigned identity for the gallery, the shape Learn documents for reading VM application
-# packages by blob URL. Grant it a blob data role on the package storage account to use it.
+# A user-assigned identity for the gallery, the kind it uses to read VM application packages by
+# blob URL. Grant it a blob data role on the package storage account to use it.
 module "identity" {
   source  = "libre-devops/user-assigned-managed-identity/azurerm"
   version = "~> 5.0"

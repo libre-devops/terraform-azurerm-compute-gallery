@@ -69,10 +69,10 @@ the `community_gallery` details; the module emits a warning in the plan when a g
 ## Identity
 
 The gallery's managed identity is opt-in: with `identity` unset, or `{ type = "None" }`, the gallery
-has none and the module makes no azapi call. Microsoft Learn documents what it is for: the gallery
-reads VM application packages from a storage account by plain blob URL, without a SAS URL and with
-shared key access off on the account, using a user-assigned identity that has a blob data role on the
-account ([Publish VM applications using managed identity](https://learn.microsoft.com/azure/virtual-machines/vm-applications-publish-with-managed-identity)).
+has none and the module makes no azapi call. With an identity, the gallery reads VM application
+packages from a storage account by plain blob URL, without a SAS URL and with shared key access off
+on the account, using a user-assigned identity that has a blob data role on the account
+([Publish VM applications using managed identity](https://learn.microsoft.com/azure/virtual-machines/vm-applications-publish-with-managed-identity)).
 The gallery tries the URL first and falls back to the identity, so an identity with no role changes
 nothing. The module grants no roles.
 
@@ -105,8 +105,8 @@ module "gallery" {
 ```
 
 `identity.type` takes the types ARM accepts on a gallery: `None`, `SystemAssigned`, `UserAssigned`
-and `"SystemAssigned, UserAssigned"`. The user-assigned types take `identity_ids`. Learn documents the
-use with a user-assigned identity only.
+and `"SystemAssigned, UserAssigned"`. The user-assigned types take `identity_ids`. The linked guide
+covers a user-assigned identity only.
 
 **How it is set.** azurerm 5.16.0 has no identity block for a gallery, so the module sends a `PATCH`
 of `Microsoft.Compute/galleries` that carries only `identity` (`azapi_resource_action.gallery_identity`,

@@ -25,8 +25,8 @@ variable "identity" {
   description = <<-EOT
     Managed identity for the gallery, opt-in: unset, or { type = "None" }, means no identity and no
     azapi call. The gallery uses it to read VM application packages from a storage account by plain
-    blob URL instead of a SAS URL; Microsoft Learn documents that with a user-assigned identity that
-    has a blob data role on the storage account (the module grants no roles). UserAssigned and
+    blob URL instead of a SAS URL, with a user-assigned identity that has a blob data role on the
+    storage account (the module grants no roles). UserAssigned and
     "SystemAssigned, UserAssigned" take identity_ids. azurerm has no identity block for a gallery,
     so the module sets it with an azapi PATCH after the gallery is created or updated (see the
     README).

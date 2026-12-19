@@ -69,10 +69,10 @@ the `community_gallery` details; the module emits a warning in the plan when a g
 ## Identity
 
 The gallery's managed identity is opt-in: with `identity` unset, or `{ type = "None" }`, the gallery
-has none and the module makes no azapi call. Microsoft Learn documents what it is for: the gallery
-reads VM application packages from a storage account by plain blob URL, without a SAS URL and with
-shared key access off on the account, using a user-assigned identity that has a blob data role on the
-account ([Publish VM applications using managed identity](https://learn.microsoft.com/azure/virtual-machines/vm-applications-publish-with-managed-identity)).
+has none and the module makes no azapi call. With an identity, the gallery reads VM application
+packages from a storage account by plain blob URL, without a SAS URL and with shared key access off
+on the account, using a user-assigned identity that has a blob data role on the account
+([Publish VM applications using managed identity](https://learn.microsoft.com/azure/virtual-machines/vm-applications-publish-with-managed-identity)).
 The gallery tries the URL first and falls back to the identity, so an identity with no role changes
 nothing. The module grants no roles.
 
@@ -105,8 +105,8 @@ module "gallery" {
 ```
 
 `identity.type` takes the types ARM accepts on a gallery: `None`, `SystemAssigned`, `UserAssigned`
-and `"SystemAssigned, UserAssigned"`. The user-assigned types take `identity_ids`. Learn documents the
-use with a user-assigned identity only.
+and `"SystemAssigned, UserAssigned"`. The user-assigned types take `identity_ids`. The linked guide
+covers a user-assigned identity only.
 
 **How it is set.** azurerm 5.16.0 has no identity block for a gallery, so the module sends a `PATCH`
 of `Microsoft.Compute/galleries` that carries only `identity` (`azapi_resource_action.gallery_identity`,
@@ -230,7 +230,7 @@ No modules.
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_description"></a> [description](#input\_description) | A description of the gallery. | `string` | `null` | no |
 | <a name="input_gallery_api_version"></a> [gallery\_api\_version](#input\_gallery\_api\_version) | API version of Microsoft.Compute/galleries for the azapi PATCH that sets the gallery's managed<br/>identity (see identity). 2024-03-03 is the first version with identity on a gallery. The PATCH<br/>is an azapi\_resource\_action, which sends the body without checking it against azapi's embedded<br/>schema, so there is no schema\_validation\_enabled switch; ARM checks the body. | `string` | `"2024-03-03"` | no |
-| <a name="input_identity"></a> [identity](#input\_identity) | Managed identity for the gallery, opt-in: unset, or { type = "None" }, means no identity and no<br/>azapi call. The gallery uses it to read VM application packages from a storage account by plain<br/>blob URL instead of a SAS URL; Microsoft Learn documents that with a user-assigned identity that<br/>has a blob data role on the storage account (the module grants no roles). UserAssigned and<br/>"SystemAssigned, UserAssigned" take identity\_ids. azurerm has no identity block for a gallery,<br/>so the module sets it with an azapi PATCH after the gallery is created or updated (see the<br/>README). | <pre>object({<br/>    type         = string<br/>    identity_ids = optional(list(string))<br/>  })</pre> | `null` | no |
+| <a name="input_identity"></a> [identity](#input\_identity) | Managed identity for the gallery, opt-in: unset, or { type = "None" }, means no identity and no<br/>azapi call. The gallery uses it to read VM application packages from a storage account by plain<br/>blob URL instead of a SAS URL, with a user-assigned identity that has a blob data role on the<br/>storage account (the module grants no roles). UserAssigned and<br/>"SystemAssigned, UserAssigned" take identity\_ids. azurerm has no identity block for a gallery,<br/>so the module sets it with an azapi PATCH after the gallery is created or updated (see the<br/>README). | <pre>object({<br/>    type         = string<br/>    identity_ids = optional(list(string))<br/>  })</pre> | `null` | no |
 | <a name="input_location"></a> [location](#input\_location) | The Azure region for the gallery, for example uksouth. | `string` | n/a | yes |
 | <a name="input_name"></a> [name](#input\_name) | The gallery name: 1 to 80 letters, digits, underscores and periods, starting and ending with a<br/>letter or digit. Gallery names cannot contain hyphens. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | The id of the resource group for the gallery (the rg module's ids output). The name is parsed from it. | `string` | n/a | yes |
